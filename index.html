@@ -1,0 +1,677 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>10日間マーケット｜株の仕組みを学ぼう</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "Hiragino Maru Gothic ProN", "Yu Gothic", "Meiryo", sans-serif;
+    background: linear-gradient(135deg, #ffeef2 0%, #e8f4ff 100%);
+    min-height: 100vh;
+    padding: 16px;
+    color: #333;
+  }
+  .container { max-width: 960px; margin: 0 auto; }
+  h1 {
+    text-align: center;
+    font-size: 28px;
+    color: #ff6b9d;
+    margin-bottom: 8px;
+    letter-spacing: 2px;
+  }
+  .subtitle { text-align: center; color: #888; font-size: 14px; margin-bottom: 20px; }
+
+  /* ステータスバー */
+  .status {
+    background: white;
+    border-radius: 20px;
+    padding: 16px 24px;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    box-shadow: 0 4px 16px rgba(255,107,157,0.15);
+    margin-bottom: 16px;
+  }
+  .status-item { text-align: center; }
+  .status-label { font-size: 12px; color: #999; margin-bottom: 4px; }
+  .status-value { font-size: 22px; font-weight: bold; color: #ff6b9d; }
+
+  /* ニュースカード */
+  .news-card {
+    background: linear-gradient(135deg, #fff5d6 0%, #ffe0e0 100%);
+    border-radius: 20px;
+    padding: 20px 24px;
+    margin-bottom: 16px;
+    border: 3px dashed #ffb347;
+    position: relative;
+  }
+  .news-badge {
+    display: inline-block;
+    background: #ff6b9d;
+    color: white;
+    padding: 4px 12px;
+    border-radius: 12px;
+    font-size: 12px;
+    margin-bottom: 8px;
+  }
+  .news-title { font-size: 20px; font-weight: bold; color: #333; line-height: 1.4; }
+  .news-hint { font-size: 13px; color: #888; margin-top: 8px; }
+
+  /* 会社カード */
+  .companies {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  .company {
+    background: white;
+    border-radius: 16px;
+    padding: 16px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.06);
+    transition: transform 0.2s;
+  }
+  .company:hover { transform: translateY(-2px); }
+  .company-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  .company-icon { font-size: 28px; }
+  .company-name { font-size: 16px; font-weight: bold; }
+  .price-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 4px;
+  }
+  .price { font-size: 24px; font-weight: bold; }
+  .price-change { font-size: 14px; font-weight: bold; }
+  .up { color: #e53e3e; }
+  .down { color: #3182ce; }
+  .flat { color: #888; }
+  .holdings {
+    font-size: 13px;
+    color: #666;
+    background: #f7f7f7;
+    padding: 6px 10px;
+    border-radius: 8px;
+    margin: 8px 0;
+  }
+  .actions { display: flex; gap: 6px; }
+  .btn {
+    flex: 1;
+    padding: 8px;
+    border: none;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: bold;
+    cursor: pointer;
+    font-family: inherit;
+    transition: all 0.15s;
+  }
+  .btn:hover:not(:disabled) { transform: scale(1.05); }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .btn-buy { background: #ffb6c8; color: white; }
+  .btn-sell { background: #a8d8ea; color: white; }
+
+  /* 次の日ボタン */
+  .next-btn {
+    width: 100%;
+    padding: 18px;
+    background: linear-gradient(135deg, #ff6b9d 0%, #ffa07a 100%);
+    color: white;
+    border: none;
+    border-radius: 16px;
+    font-size: 20px;
+    font-weight: bold;
+    cursor: pointer;
+    font-family: inherit;
+    box-shadow: 0 6px 16px rgba(255,107,157,0.3);
+    transition: all 0.2s;
+  }
+  .next-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(255,107,157,0.4); }
+
+  /* 株価チャート（棒グラフ風） */
+  .chart {
+    display: flex;
+    align-items: flex-end;
+    height: 40px;
+    gap: 2px;
+    margin-top: 8px;
+    background: #fafafa;
+    padding: 4px;
+    border-radius: 8px;
+  }
+  .chart-bar {
+    flex: 1;
+    background: linear-gradient(to top, #ffb6c8, #ffd6e0);
+    border-radius: 2px 2px 0 0;
+    min-height: 2px;
+  }
+
+  /* 結果画面 */
+  .result {
+    background: white;
+    border-radius: 24px;
+    padding: 32px;
+    text-align: center;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.1);
+  }
+  .result h2 { font-size: 28px; color: #ff6b9d; margin-bottom: 16px; }
+  .result-amount { font-size: 48px; font-weight: bold; margin: 16px 0; }
+  .result-message { font-size: 18px; margin-bottom: 24px; }
+  .result-detail {
+    text-align: left;
+    background: #fff9f0;
+    padding: 20px;
+    border-radius: 16px;
+    margin: 16px 0;
+    border: 2px dashed #ffd6a0;
+  }
+  .result-detail h3 { color: #ff8c42; margin-bottom: 12px; font-size: 16px; }
+  .result-detail ul { padding-left: 20px; font-size: 14px; line-height: 1.8; }
+  .restart-btn {
+    padding: 14px 32px;
+    background: #ff6b9d;
+    color: white;
+    border: none;
+    border-radius: 12px;
+    font-size: 16px;
+    font-weight: bold;
+    cursor: pointer;
+    font-family: inherit;
+    margin-top: 16px;
+  }
+
+  /* ルール説明 */
+  .rules {
+    background: white;
+    border-radius: 20px;
+    padding: 24px;
+    margin-bottom: 20px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.06);
+  }
+  .rules h2 { color: #ff6b9d; margin-bottom: 12px; }
+  .rules ol { padding-left: 24px; line-height: 1.8; }
+  .start-btn {
+    display: block;
+    margin: 20px auto 0;
+    padding: 16px 48px;
+    background: linear-gradient(135deg, #ff6b9d, #ffa07a);
+    color: white;
+    border: none;
+    border-radius: 16px;
+    font-size: 20px;
+    font-weight: bold;
+    cursor: pointer;
+    font-family: inherit;
+    box-shadow: 0 6px 16px rgba(255,107,157,0.3);
+  }
+  .hidden { display: none !important; }
+
+  /* 音声トグル */
+  .sound-toggle {
+    position: fixed;
+    top: 16px;
+    right: 16px;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    border: none;
+    background: white;
+    font-size: 20px;
+    cursor: pointer;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    z-index: 50;
+    transition: transform 0.15s;
+  }
+  .sound-toggle:hover { transform: scale(1.1); }
+
+  /* 取引量選択 */
+  .qty-modal {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.5);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+  }
+  .qty-box {
+    background: white;
+    border-radius: 20px;
+    padding: 24px;
+    width: 90%;
+    max-width: 360px;
+  }
+  .qty-box h3 { margin-bottom: 12px; color: #ff6b9d; }
+  .qty-row { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 16px 0; }
+  .qty-btn {
+    width: 40px; height: 40px;
+    border: 2px solid #ffb6c8;
+    background: white;
+    border-radius: 50%;
+    font-size: 20px;
+    font-weight: bold;
+    cursor: pointer;
+    color: #ff6b9d;
+  }
+  .qty-num { font-size: 32px; font-weight: bold; min-width: 60px; text-align: center; }
+  .qty-actions { display: flex; gap: 8px; }
+  .qty-actions button {
+    flex: 1;
+    padding: 12px;
+    border: none;
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: bold;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .qty-cancel { background: #eee; color: #666; }
+  .qty-confirm { background: #ff6b9d; color: white; }
+  .qty-info { text-align: center; font-size: 14px; color: #666; margin-top: 8px; }
+
+  @media (max-width: 600px) {
+    h1 { font-size: 22px; }
+    .status { grid-template-columns: 1fr 1fr; }
+    .status-item:last-child { grid-column: 1 / -1; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>📈 10日間マーケット 📉</h1>
+  <p class="subtitle">〜株のしくみをゲームで学ぼう〜</p>
+  <button id="soundToggle" class="sound-toggle" onclick="toggleSound()" title="音のON/OFF">🔊</button>
+
+  <!-- スタート画面 -->
+  <div id="startScreen" class="rules">
+    <h2>🎮 あそびかた</h2>
+    <ol>
+      <li><b>所持金10,000円</b>からスタート！</li>
+      <li>4つの会社の株を<b>買ったり売ったり</b>できる</li>
+      <li>毎日<b>ニュース</b>が発表されて、株価が動く</li>
+      <li><b>10日間</b>で資産（現金＋株の価値）をどれだけ増やせるか！</li>
+      <li>ニュースをよく読んで、どの会社が伸びそうか予想しよう 🔍</li>
+    </ol>
+    <button class="start-btn" onclick="startGame()">ゲームスタート！</button>
+  </div>
+
+  <!-- ゲーム画面 -->
+  <div id="gameScreen" class="hidden">
+    <div class="status">
+      <div class="status-item">
+        <div class="status-label">💴 所持金</div>
+        <div class="status-value" id="cash">¥10,000</div>
+      </div>
+      <div class="status-item">
+        <div class="status-label">💎 総資産</div>
+        <div class="status-value" id="total">¥10,000</div>
+      </div>
+      <div class="status-item">
+        <div class="status-label">📅 日数</div>
+        <div class="status-value" id="day">1 / 10</div>
+      </div>
+    </div>
+
+    <div class="news-card">
+      <span class="news-badge">📰 今日のニュース</span>
+      <div class="news-title" id="newsTitle">ゲームスタート！まずは様子を見よう。</div>
+      <div class="news-hint" id="newsHint">ヒント：株価の動きを見て、どの会社が人気か観察してみよう</div>
+    </div>
+
+    <div class="companies" id="companies"></div>
+
+    <button class="next-btn" onclick="nextDay()">⏭️ 次の日へ</button>
+  </div>
+
+  <!-- 結果画面 -->
+  <div id="resultScreen" class="hidden result">
+    <h2 id="resultTitle">🎉 お疲れさま！</h2>
+    <div class="result-amount" id="resultAmount">¥0</div>
+    <div class="result-message" id="resultMessage"></div>
+    <div class="result-detail">
+      <h3>💡 振り返り</h3>
+      <ul id="resultDetail"></ul>
+    </div>
+    <button class="restart-btn" onclick="location.reload()">もう一度あそぶ</button>
+  </div>
+</div>
+
+<!-- 取引数量モーダル -->
+<div id="qtyModal" class="qty-modal hidden">
+  <div class="qty-box">
+    <h3 id="qtyTitle">何株買う？</h3>
+    <div class="qty-info" id="qtyInfo"></div>
+    <div class="qty-row">
+      <button class="qty-btn" onclick="changeQty(-1)">−</button>
+      <div class="qty-num" id="qtyNum">1</div>
+      <button class="qty-btn" onclick="changeQty(1)">＋</button>
+    </div>
+    <div class="qty-info" id="qtyCost"></div>
+    <div class="qty-actions">
+      <button class="qty-cancel" onclick="closeQty()">キャンセル</button>
+      <button class="qty-confirm" onclick="confirmQty()">決定</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ===== サウンド（Web Audio API）=====
+let audioCtx = null;
+let soundOn = true;
+function ensureAudio() {
+  if (!audioCtx) {
+    try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch(e) {}
+  }
+  if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+}
+function playTone(freq, duration, type='sine', volume=0.15, delay=0) {
+  if (!soundOn || !audioCtx) return;
+  const t = audioCtx.currentTime + delay;
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(freq, t);
+  gain.gain.setValueAtTime(0, t);
+  gain.gain.linearRampToValueAtTime(volume, t + 0.01);
+  gain.gain.exponentialRampToValueAtTime(0.001, t + duration);
+  osc.connect(gain); gain.connect(audioCtx.destination);
+  osc.start(t); osc.stop(t + duration);
+}
+function playSlide(fStart, fEnd, duration, type='sine', volume=0.15) {
+  if (!soundOn || !audioCtx) return;
+  const t = audioCtx.currentTime;
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(fStart, t);
+  osc.frequency.exponentialRampToValueAtTime(fEnd, t + duration);
+  gain.gain.setValueAtTime(0, t);
+  gain.gain.linearRampToValueAtTime(volume, t + 0.01);
+  gain.gain.exponentialRampToValueAtTime(0.001, t + duration);
+  osc.connect(gain); gain.connect(audioCtx.destination);
+  osc.start(t); osc.stop(t + duration);
+}
+const SFX = {
+  buy:     () => { playTone(880, 0.1, 'triangle'); playTone(1320, 0.15, 'triangle', 0.12, 0.08); },
+  sell:    () => { playTone(660, 0.1, 'triangle'); playTone(440, 0.15, 'triangle', 0.12, 0.08); },
+  next:    () => { playSlide(400, 700, 0.25, 'sine', 0.15); },
+  news:    () => { playTone(1046, 0.1, 'sine', 0.13); playTone(1568, 0.2, 'sine', 0.12, 0.1); },
+  click:   () => { playTone(600, 0.05, 'square', 0.08); },
+  win:     () => { [523,659,784,1046].forEach((f,i)=>playTone(f, 0.2, 'triangle', 0.18, i*0.12)); },
+  lose:    () => { [400,350,280].forEach((f,i)=>playTone(f, 0.25, 'sine', 0.15, i*0.15)); },
+  up:      () => { playSlide(600, 900, 0.2, 'sine', 0.1); },
+  down:    () => { playSlide(500, 300, 0.2, 'sine', 0.1); },
+};
+
+function toggleSound() {
+  soundOn = !soundOn;
+  document.getElementById('soundToggle').textContent = soundOn ? '🔊' : '🔇';
+  if (soundOn) { ensureAudio(); SFX.click(); }
+}
+
+// ===== 会社データ =====
+const companies = [
+  { id: 'food', name: 'モグモグフーズ', icon: '🍔', price: 500, prev: 500, held: 0, history: [500], tags: ['food', 'consumer'] },
+  { id: 'tech', name: 'ピカリ電機',     icon: '📱', price: 800, prev: 800, held: 0, history: [800], tags: ['tech', 'consumer'] },
+  { id: 'energy', name: 'ソラエネ',      icon: '⚡', price: 600, prev: 600, held: 0, history: [600], tags: ['energy', 'eco'] },
+  { id: 'fashion', name: 'ヨソオイ',     icon: '👕', price: 400, prev: 400, held: 0, history: [400], tags: ['fashion', 'consumer'] },
+];
+
+// ===== ニュースデータ（タグごとに影響する） =====
+// effect: +20 = +20%, -15 = -15% など
+const newsPool = [
+  { title: '☀️ 記録的な猛暑！冷房の電力需要が急増', hint: '電力会社に注目？', effects: { energy: 18, tech: 6 } },
+  { title: '❄️ 寒波到来。暖房・冬物需要が高まる', hint: '服とエネルギーは？', effects: { fashion: 15, energy: 10 } },
+  { title: '🍔 大手チェーンが新メニュー大ヒット', hint: '外食業界にプラス', effects: { food: 20 } },
+  { title: '📉 不景気で外食を控える人が増加', hint: '外食にマイナス', effects: { food: -18, fashion: -8 } },
+  { title: '📱 新型スマホ発表、予約殺到！', hint: 'テック企業の株価は？', effects: { tech: 22 } },
+  { title: '⚠️ スマホに不具合、回収騒ぎに', hint: 'テック企業にマイナス', effects: { tech: -20 } },
+  { title: '🌱 政府が再エネ企業を支援と発表', hint: 'エコ系が追い風', effects: { energy: 16 } },
+  { title: '🛍️ 新作ファッションがSNSでバズる', hint: 'アパレル好調', effects: { fashion: 18 } },
+  { title: '💸 円安で輸入コスト上昇', hint: '色んな業界にマイナス', effects: { food: -8, fashion: -10, tech: -6 } },
+  { title: '📊 景気回復の兆し、消費マインド向上', hint: '全体的にプラス', effects: { food: 8, fashion: 8, tech: 6, energy: 4 } },
+  { title: '🌧️ 長雨で外出控え、服の売上ダウン', hint: 'アパレル苦戦', effects: { fashion: -15 } },
+  { title: '⛽ 原油価格が上昇', hint: '電力・輸送コスト影響', effects: { energy: -10, food: -5 } },
+  { title: '🎉 給付金配布決定！消費が活発に', hint: '消費系が全体アップ', effects: { food: 12, fashion: 12, tech: 10 } },
+  { title: '🤝 ピカリ電機、海外企業と大型提携', hint: 'ピカリ電機に注目', effects: { tech: 18 } },
+  { title: '📰 とくに大きなニュースなし', hint: '小さな変動だけ', effects: {} },
+];
+
+// ===== ゲーム状態 =====
+let state = {
+  cash: 10000,
+  day: 1,
+  maxDay: 10,
+  currentNews: null,
+  usedNews: [],
+  pendingAction: null, // {companyId, type: 'buy'|'sell', qty}
+};
+
+function startGame() {
+  ensureAudio();
+  SFX.next();
+  document.getElementById('startScreen').classList.add('hidden');
+  document.getElementById('gameScreen').classList.remove('hidden');
+  pickNews();
+  render();
+  setTimeout(SFX.news, 300);
+}
+
+function pickNews() {
+  // 最初の日は導入用
+  if (state.day === 1) {
+    state.currentNews = { title: '📢 市場がオープン！さあ、どの会社に投資する？', hint: '最初はお試しで少しずつ買ってみよう', effects: {} };
+    return;
+  }
+  // 使ってないニュースから選ぶ
+  const available = newsPool.filter((_, i) => !state.usedNews.includes(i));
+  const pool = available.length > 0 ? available : newsPool;
+  const idx = Math.floor(Math.random() * pool.length);
+  const realIdx = newsPool.indexOf(pool[idx]);
+  state.usedNews.push(realIdx);
+  state.currentNews = pool[idx];
+}
+
+function applyNewsToPrice() {
+  // 各社の株価を変動させる
+  companies.forEach(c => {
+    c.prev = c.price;
+    // ニュース効果
+    let effect = state.currentNews.effects[c.id] || 0;
+    // ランダム変動 ±5%
+    let random = (Math.random() - 0.5) * 10;
+    let changeRate = (effect + random) / 100;
+    let newPrice = Math.round(c.price * (1 + changeRate));
+    // 下限10円、大きく変わりすぎないようクリップ
+    newPrice = Math.max(10, newPrice);
+    c.price = newPrice;
+    c.history.push(newPrice);
+  });
+}
+
+function totalAsset() {
+  let stocksValue = companies.reduce((s, c) => s + c.price * c.held, 0);
+  return state.cash + stocksValue;
+}
+
+function render() {
+  document.getElementById('cash').textContent = '¥' + state.cash.toLocaleString();
+  document.getElementById('total').textContent = '¥' + totalAsset().toLocaleString();
+  document.getElementById('day').textContent = state.day + ' / ' + state.maxDay;
+  document.getElementById('newsTitle').textContent = state.currentNews.title;
+  document.getElementById('newsHint').textContent = '💡 ' + (state.currentNews.hint || '');
+
+  const container = document.getElementById('companies');
+  container.innerHTML = '';
+  companies.forEach(c => {
+    const diff = c.price - c.prev;
+    const pct = c.prev > 0 ? ((diff / c.prev) * 100).toFixed(1) : 0;
+    const cls = diff > 0 ? 'up' : diff < 0 ? 'down' : 'flat';
+    const arrow = diff > 0 ? '▲' : diff < 0 ? '▼' : '−';
+
+    // 簡易チャート
+    const maxP = Math.max(...c.history);
+    const minP = Math.min(...c.history);
+    const range = maxP - minP || 1;
+    const chartHtml = c.history.slice(-10).map(p => {
+      const h = ((p - minP) / range) * 90 + 10;
+      return `<div class="chart-bar" style="height:${h}%"></div>`;
+    }).join('');
+
+    const canBuy = state.cash >= c.price && state.day < state.maxDay;
+    const canSell = c.held > 0 && state.day < state.maxDay;
+
+    const card = document.createElement('div');
+    card.className = 'company';
+    card.innerHTML = `
+      <div class="company-header">
+        <span class="company-icon">${c.icon}</span>
+        <span class="company-name">${c.name}</span>
+      </div>
+      <div class="price-row">
+        <span class="price">¥${c.price.toLocaleString()}</span>
+        <span class="price-change ${cls}">${arrow} ${Math.abs(pct)}%</span>
+      </div>
+      <div class="chart">${chartHtml}</div>
+      <div class="holdings">保有: ${c.held}株 (価値 ¥${(c.price * c.held).toLocaleString()})</div>
+      <div class="actions">
+        <button class="btn btn-buy" ${canBuy ? '' : 'disabled'} onclick="openQty('${c.id}','buy')">買う</button>
+        <button class="btn btn-sell" ${canSell ? '' : 'disabled'} onclick="openQty('${c.id}','sell')">売る</button>
+      </div>
+    `;
+    container.appendChild(card);
+  });
+}
+
+// ===== 売買モーダル =====
+function openQty(cid, type) {
+  SFX.click();
+  const c = companies.find(x => x.id === cid);
+  const max = type === 'buy' ? Math.floor(state.cash / c.price) : c.held;
+  if (max === 0) return;
+  state.pendingAction = { cid, type, qty: 1, max, price: c.price, name: c.name };
+  document.getElementById('qtyTitle').textContent = type === 'buy' ? `${c.name}を何株買う？` : `${c.name}を何株売る？`;
+  document.getElementById('qtyInfo').textContent = `1株 ¥${c.price.toLocaleString()} / 最大 ${max}株`;
+  document.getElementById('qtyNum').textContent = '1';
+  updateQtyCost();
+  document.getElementById('qtyModal').classList.remove('hidden');
+}
+
+function changeQty(delta) {
+  const a = state.pendingAction;
+  if (!a) return;
+  a.qty = Math.max(1, Math.min(a.max, a.qty + delta));
+  document.getElementById('qtyNum').textContent = a.qty;
+  updateQtyCost();
+}
+
+function updateQtyCost() {
+  const a = state.pendingAction;
+  if (!a) return;
+  const total = a.qty * a.price;
+  const label = a.type === 'buy' ? '合計支払額' : '合計売却額';
+  document.getElementById('qtyCost').textContent = `${label}: ¥${total.toLocaleString()}`;
+}
+
+function closeQty() {
+  document.getElementById('qtyModal').classList.add('hidden');
+  state.pendingAction = null;
+}
+
+function confirmQty() {
+  const a = state.pendingAction;
+  if (!a) return;
+  const c = companies.find(x => x.id === a.cid);
+  const total = a.qty * a.price;
+  if (a.type === 'buy') {
+    state.cash -= total;
+    c.held += a.qty;
+    SFX.buy();
+  } else {
+    state.cash += total;
+    c.held -= a.qty;
+    SFX.sell();
+  }
+  closeQty();
+  render();
+}
+
+// ===== 次の日へ =====
+function nextDay() {
+  if (state.day >= state.maxDay) {
+    showResult();
+    return;
+  }
+  SFX.next();
+  state.day++;
+  pickNews();
+  applyNewsToPrice();
+  // 価格の総変化に応じて効果音
+  const totalChange = companies.reduce((s,c) => s + (c.price - c.prev), 0);
+  setTimeout(() => {
+    if (totalChange > 0) SFX.up();
+    else if (totalChange < 0) SFX.down();
+    SFX.news();
+  }, 250);
+  if (state.day >= state.maxDay) {
+    render();
+    setTimeout(showResult, 1200);
+  } else {
+    render();
+  }
+}
+
+// ===== 結果 =====
+function showResult() {
+  document.getElementById('gameScreen').classList.add('hidden');
+  document.getElementById('resultScreen').classList.remove('hidden');
+  const final = totalAsset();
+  const start = 10000;
+  const diff = final - start;
+  const pct = ((diff / start) * 100).toFixed(1);
+
+  document.getElementById('resultAmount').textContent = '¥' + final.toLocaleString();
+
+  let title, msg;
+  if (diff >= 3000) { title = '🏆 すごい！投資の才能あり！'; msg = `${pct}%もアップ！ニュースをしっかり読めていたね`; }
+  else if (diff >= 1000) { title = '✨ やったね！'; msg = `${pct}%アップ！上手に売買できたね`; }
+  else if (diff >= 0) { title = '😊 おつかれさま'; msg = `${pct}%。元本割れせずクリア！`; }
+  else if (diff >= -2000) { title = '💦 おしい！'; msg = `${pct}%。ニュースをもう一度読み返してみよう`; }
+  else { title = '📉 今回は残念…'; msg = `${pct}%。リスク分散を意識するといいかも`; }
+
+  document.getElementById('resultTitle').textContent = title;
+  document.getElementById('resultMessage').textContent = msg;
+  if (diff >= 0) SFX.win(); else SFX.lose();
+
+  const detail = document.getElementById('resultDetail');
+  detail.innerHTML = '';
+  const points = [
+    `開始資産: ¥${start.toLocaleString()} → 終了資産: ¥${final.toLocaleString()}`,
+    `増減: ${diff >= 0 ? '+' : ''}¥${diff.toLocaleString()} (${pct}%)`,
+  ];
+  // 保有している株の内訳
+  companies.forEach(c => {
+    if (c.held > 0) points.push(`${c.icon} ${c.name}: ${c.held}株 (¥${(c.price * c.held).toLocaleString()})`);
+  });
+  // 学びポイント
+  points.push('---');
+  points.push('📌 株価は<b>ニュースや景気</b>で動く');
+  points.push('📌 <b>安く買って高く売る</b>のが基本');
+  points.push('📌 1社だけに全部入れず<b>分散</b>するとリスクが減る');
+
+  points.forEach(p => {
+    const li = document.createElement('li');
+    li.innerHTML = p;
+    detail.appendChild(li);
+  });
+}
+</script>
+</body>
+</html>
